@@ -50,7 +50,7 @@ public class Main {
         System.out.printf("Large Parcel Shipping Fee: $%.2f%n", box.calculateShippingFee());
 
         System.out.println("\nAction: User selects Eco-Consolidated Shipping Toggle (FR-29)...");
-        box.setShippingStrategy(new EcoConsolidatedStrategy());
+        box.setEcoShippingOptIn(true);
         System.out.println("Active Box Strategy: " + box.getCurrentStrategyName());
         System.out.printf("Consolidated Eco-Shipping Fee: $%.2f%n", box.calculateShippingFee());
 
@@ -61,6 +61,7 @@ public class Main {
         ShipmentTracker tracker = new ShipmentTracker("TRACK-EG-2026-8812");
         tracker.attach(new ProximitySMSNotifier());
         tracker.attach(new CustomerEmailNotifier());
+        tracker.attach(new LogisticsAuditObserver());
 
         System.out.println("Carrier Telemetry Update 1: Driver is 25 stops away (No alert expected):");
         tracker.updateTelemetry(25, "IN_TRANSIT");

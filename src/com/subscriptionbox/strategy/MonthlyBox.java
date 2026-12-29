@@ -6,15 +6,22 @@ public class MonthlyBox {
     private final UUID boxId;
     private double grossWeightGrams;
     private double totalVolumeCm3;
+    private boolean ecoShippingOptIn;
     private IShippingCostStrategy shippingStrategy;
 
     public MonthlyBox(IShippingCostStrategy strategy) {
         this.boxId = UUID.randomUUID();
+        this.ecoShippingOptIn = false;
         this.shippingStrategy = strategy;
     }
 
     public void setShippingStrategy(IShippingCostStrategy strategy) {
-        this.shippingStrategy = strategy; // Hot-swappable at runtime
+        this.shippingStrategy = strategy;
+    }
+
+    public void setEcoShippingOptIn(boolean ecoShippingOptIn) {
+        this.ecoShippingOptIn = ecoShippingOptIn;
+        recalculateStrategy();
     }
 
     public double calculateShippingFee() {
@@ -24,9 +31,16 @@ public class MonthlyBox {
     public void updatePhysicalMetrics(double weight, double volume) {
         this.grossWeightGrams = weight;
         this.totalVolumeCm3 = volume;
-        // Dynamically upgrade to LargeParcelStrategy if limits exceeded
-        if (weight > 2000.0 || volume > 8000.0) {
+        recalculateStrategy();
+    }
+
+    private void recalculateStrategy() {
+        if (ecoShippingOptIn) {
+            setShippingStrategy(new EcoConsolidatedStrategy());
+        } else if (grossWeightGrams > 2000.0 || totalVolumeCm3 > 8000.0) {
             setShippingStrategy(new LargeParcelStrategy());
+        } else {
+            setShippingStrategy(new StandardParcelStrategy());
         }
     }
 
@@ -36,4 +50,5 @@ public class MonthlyBox {
 
     public UUID getBoxId() { return boxId; }
     public double getGrossWeightGrams() { return grossWeightGrams; }
+    public boolean isEcoShippingOptIn() { return ecoShippingOptIn; }
 }

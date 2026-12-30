@@ -1,3 +1,4 @@
+pakage com.subscriptionbox;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.*;
@@ -369,7 +370,7 @@ class LogisticsAuditObserver implements IDeliveryObserver {
 // ==========================================
 // 4. VERIFICATION TEST RUNNER
 // ==========================================
-public class PatternVerificationDemo {
+public class Main {
     public static void main(String[] args) {
         System.out.println(">>> 1. TESTING STATE PATTERN (FR-02, FR-03)");
         SubscriptionInstance sub = new SubscriptionInstance(LocalDate.of(2026, 12, 1));

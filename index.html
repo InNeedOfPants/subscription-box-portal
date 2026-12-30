@@ -1,1 +1,307 @@
- <!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>Subscription Box Design Patterns</title><style>:root{--bg:#0b1120;--card:#1e293b;--accent:#38bdf8;--text:#f8fafc;--muted:#94a3b8;--green:#4ade80;--orange:#fb923c;--red:#f87171;--yellow:#facc15;}*{box-sizing:border-box;}body{margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background-color:var(--bg);color:var(--text);}h1{text-align:center;color:var(--accent);margin-bottom:4px;font-size:26px;}p.sub{text-align:center;color:var(--muted);margin-top:0;margin-bottom:20px;font-size:14px;}.container{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;max-width:1200px;margin:0 auto;}.card{background:var(--card);border-radius:12px;padding:18px;border:1px solid #334155;}.card h2{margin-top:0;font-size:19px;}.hint{color:var(--muted);font-size:12px;margin-top:-6px;}.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-weight:700;font-size:13px;letter-spacing:0.4px;}.badge-Active{background:rgba(74,222,128,0.18);color:var(--green);border:1px solid var(--green);}.badge-Paused{background:rgba(250,204,21,0.18);color:var(--yellow);border:1px solid var(--yellow);}.badge-RetryingPayment{background:rgba(251,146,60,0.18);color:var(--orange);border:1px solid var(--orange);}.badge-Suspended{background:rgba(248,113,113,0.18);color:var(--red);border:1px solid var(--red);}button{background:#334155;color:#ffffff;border:1px solid #475569;padding:10px 14px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;margin:4px 3px 4px 0;}button:active{background:var(--accent);color:#000000;}.btn-fail{border-color:var(--orange);}.stat{font-size:22px;font-weight:700;color:var(--accent);margin:10px 0;}input[type=range]{width:100%;margin:8px 0 12px 0;}hr{border:none;border-top:1px solid #334155;margin:14px 0;}.alert-box{background:rgba(56,189,248,0.12);border-left:4px solid var(--accent);padding:10px;margin-top:8px;font-size:13px;border-radius:4px;}.log-console{max-width:1200px;margin:18px auto 0 auto;background:#020617;border:1px solid #1e293b;border-radius:8px;padding:12px;font-family:monospace;font-size:12px;color:#7dd3fc;max-height:150px;overflow-y:auto;}.footer{max-width:1200px;margin:12px auto 0 auto;text-align:center;color:var(--muted);font-size:12px;}</style></head><body><h1>Subscription Box Design Patterns</h1><p class='sub'>CS251 Software Engineering 1 &mdash; Project 12 Interactive Dashboard</p><div class='container'><div class='card'><h2>1. State Pattern</h2><p class='hint'>Lifecycle: Active &rarr; Paused &rarr; Retrying &rarr; Suspended</p><div style='margin-bottom:8px;'>Status: <span id='stateBadge' class='badge badge-Active'>ActiveState</span></div><div class='stat' id='retryText'>Retry Count: 0 / 3</div><div>Item Customization Allowed: <strong id='customAllowed' style='color:var(--green)'>YES</strong></div><hr><button type='button' onclick='app.pause()'>Pause (1 Month)</button><button type='button' onclick='app.resume()'>Resume</button><button type='button' class='btn-fail' onclick='app.failPayment()'>Fail Payment</button><button type='button' onclick='app.resetState()'>Reset</button></div><div class='card'><h2>2. Strategy Pattern</h2><p class='hint'>Dynamic calculation (&gt;2000g or &gt;8000 cm&sup3; upgrades to LargeParcel)</p><div>Weight: <strong id='weightVal' style='color:var(--accent)'>1450</strong> grams</div><input type='range' id='weightSlider' min='500' max='4000' step='50' value='1450' oninput='app.updateStrategy()' onchange='app.updateStrategy()'><div>Volume: <strong id='volVal' style='color:var(--accent)'>3200</strong> cm&sup3;</div><input type='range' id='volSlider' min='1000' max='12000' step='100' value='3200' oninput='app.updateStrategy()' onchange='app.updateStrategy()'><label style='display:block;margin:8px 0;font-size:14px;cursor:pointer;'><input type='checkbox' id='ecoCheck' onchange='app.updateStrategy()'> Eco-Consolidated Shipping ($0.00)</label><hr><div>Active Strategy: <strong id='stratName' style='color:var(--accent)'>StandardParcelStrategy</strong></div><div class='stat' id='feeVal'>$5.99</div></div><div class='card'><h2>3. Observer Pattern</h2><p class='hint'>Telemetry notifies observers when driver is &le; 10 stops away</p><div>Driver Stops Remaining: <strong id='stopsVal' style='font-size:22px;color:var(--accent)'>25</strong></div><input type='range' id='stopsSlider' min='1' max='30' value='25' oninput='app.updateObserver()' onchange='app.updateObserver()'><div id='observerAlerts'><div style='color:#94a3b8;font-size:13px;margin-top:14px;'>In Transit: No alert triggered (Stops &gt; 10)</div></div></div></div><div class='log-console' id='logBox'><div>[SYSTEM READY] Interactive simulation loaded.</div></div><p class='footer'>Interactive client-side simulation mirroring the Java GoF pattern implementation in <code>src/com/subscriptionbox/</code> (compiled and verified via GitHub Actions).</p><script>var app={state:'Active',retries:0,log:function(msg){var box=document.getElementById('logBox');var div=document.createElement('div');div.textContent='['+new Date().toLocaleTimeString()+'] '+msg;box.appendChild(div);box.scrollTop=box.scrollHeight;},pause:function(){if(this.state==='Active'){this.state='Paused';this.log('[State: ACTIVE -> PAUSED] Subscription paused for 1 month.');this.renderState();}else if(this.state==='Paused'){this.log('[State: PAUSED] Subscription is already paused.');}else if(this.state==='RetryingPayment'){this.log('ERROR: Cannot pause an account with unresolved billing failures.');}else{this.log('ERROR: Suspended accounts cannot be paused.');}},resume:function(){if(this.state==='Paused'){this.state='Active';this.log('[State: PAUSED -> ACTIVE] Subscription resumed.');this.renderState();}else if(this.state==='Active'){this.log('[State: ACTIVE] Subscription is already active.');}else if(this.state==='RetryingPayment'){this.log('ERROR: Account is not paused.');}else{this.log('ERROR: Contact customer support to reactivate account.');}},failPayment:function(){if(this.state==='Active'){this.retries+=1;this.state='RetryingPayment';this.log('[State: ACTIVE -> RETRYING_PAYMENT] Charge failed on attempt '+this.retries+' of 3.');}else if(this.state==='Paused'){this.log('[State: PAUSED] Billing skipped: Account is currently paused.');}else if(this.state==='RetryingPayment'){this.retries+=1;this.log('[State: RETRYING_PAYMENT] Retry attempt '+this.retries+' failed.');if(this.retries>3){this.state='Suspended';this.log('[State: RETRYING_PAYMENT -> SUSPENDED] Retry limit exceeded. Account suspended.');}}else{this.log('[State: SUSPENDED] Account is already suspended.');}this.renderState();},resetState:function(){this.state='Active';this.retries=0;this.log('[RESET] Returned to ActiveState (retries = 0).');this.renderState();},renderState:function(){var badge=document.getElementById('stateBadge');badge.textContent=this.state+'State';badge.className='badge badge-'+this.state;document.getElementById('retryText').textContent='Retry Count: '+this.retries+' / 3';var allowed=(this.state==='Active');var customEl=document.getElementById('customAllowed');customEl.textContent=allowed?'YES':'NO';customEl.style.color=allowed?'var(--green)':'var(--red)';},updateStrategy:function(){var weight=parseFloat(document.getElementById('weightSlider').value);var volume=parseFloat(document.getElementById('volSlider').value);var eco=document.getElementById('ecoCheck').checked;document.getElementById('weightVal').textContent=weight;document.getElementById('volVal').textContent=volume;var stratName='StandardParcelStrategy';var fee=5.99;if(eco){stratName='EcoConsolidatedStrategy';fee=0.00;}else if(weight>2000.0||volume>8000.0){stratName='LargeParcelStrategy';fee=5.99+4.50+((volume/5000.0)*0.50);}document.getElementById('stratName').textContent=stratName;document.getElementById('feeVal').textContent='$'+fee.toFixed(2);this.log('Strategy: '+stratName+' | Fee = $'+fee.toFixed(2));},updateObserver:function(){var stops=parseInt(document.getElementById('stopsSlider').value,10);document.getElementById('stopsVal').textContent=stops;var alertsBox=document.getElementById('observerAlerts');alertsBox.textContent='';if(stops>10){var info=document.createElement('div');info.style.color='#94a3b8';info.style.fontSize='13px';info.style.marginTop='14px';info.textContent='In Transit: No alert triggered (Stops > 10)';alertsBox.appendChild(info);}else{var sms=document.createElement('div');sms.className='alert-box';sms.textContent='SMS Gateway: Driver is '+stops+' stops away! (TRACK-EG-2026-8812)';var email=document.createElement('div');email.className='alert-box';email.textContent='Email Gateway: Delivery drop instructions & buzzer codes confirmed.';alertsBox.appendChild(sms);alertsBox.appendChild(email);this.log('Observer: Driver is '+stops+' stops away -> Notified SMS & Email observers.');}}};</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscription Box Design Patterns</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #0b1220;
+      color: #e2e8f0;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #0f1b2e;
+      border: 1px solid #243b5e;
+      border-radius: 12px;
+      padding: 22px;
+    }
+    h1 { text-align: center; color: #7dd3fc; margin: 0 0 4px; font-size: 24px; }
+    .subtitle { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: #14233c;
+      border: 1px solid #28426b;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 { margin: 0 0 4px; font-size: 17px; color: #38bdf8; }
+    .hint { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #166534;
+      color: #bbf7d0;
+    }
+    .badge.paused { background: #854d0e; color: #fef08a; }
+    .badge.retrying { background: #9a3412; color: #fed7aa; }
+    .badge.suspended { background: #991b1b; color: #fecaca; }
+    .metric { font-size: 19px; font-weight: 700; color: #38bdf8; margin: 10px 0 6px; }
+    .allow-yes { color: #4ade80; font-weight: 700; }
+    .allow-no { color: #f87171; font-weight: 700; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button {
+      background: #3b495e;
+      color: #f8fafc;
+      border: 1px solid #64748b;
+      border-radius: 6px;
+      padding: 7px 11px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #475569; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-top: 10px; }
+    input[type="range"] { width: 100%; margin: 6px 0 10px; accent-color: #38bdf8; }
+    .fee { font-size: 26px; font-weight: 700; color: #38bdf8; margin-top: 6px; }
+    .alert-box {
+      background: #1e3a5f;
+      border-left: 4px solid #38bdf8;
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-top: 10px;
+      color: #e0f2fe;
+    }
+    .console {
+      background: #070d18;
+      border: 1px solid #1e3a5f;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      height: 170px;
+      overflow-y: auto;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Subscription Box Design Patterns</h1>
+    <div class="subtitle">CS251 Software Engineering 1 — Project 12 Interactive Dashboard</div>
+
+    <div class="grid">
+      <!-- 1. STATE PATTERN -->
+      <div class="card">
+        <h2>1. State Pattern</h2>
+        <div class="hint">Lifecycle: Active &rarr; Paused / Retrying (0..3) &rarr; Suspended</div>
+        <div>Status: <span id="stateBadge" class="badge">ActiveState</span></div>
+        <div class="metric">Retry Count: <span id="retryText">0</span> / 3</div>
+        <div>Item Customization Allowed: <span id="customText" class="allow-yes">YES</span></div>
+        <div class="btns">
+          <button onclick="doPause()">Pause (1 Month)</button>
+          <button onclick="doResume()">Resume</button>
+          <button onclick="doSoftFail()">Soft Fail</button>
+          <button onclick="doHardFail()">Hard Fail</button>
+          <button onclick="doPaySuccess()">Payment OK</button>
+          <button onclick="doResetState()">Reset</button>
+        </div>
+      </div>
+
+      <!-- 2. STRATEGY PATTERN -->
+      <div class="card">
+        <h2>2. Strategy Pattern</h2>
+        <div class="hint">Weight &gt;2000g or Volume &gt;8000 cm&sup3; upgrades to LargeParcel (max 5000g / 16000cm&sup3;)</div>
+        <label>Weight: <span id="weightVal">2100</span> grams</label>
+        <input id="weightSlider" type="range" min="500" max="5000" step="100" value="2100"
+               oninput="updateStrategy(false)" onchange="updateStrategy(true)" />
+        <label>Volume: <span id="volumeVal">3600</span> cm&sup3;</label>
+        <input id="volumeSlider" type="range" min="1000" max="16000" step="200" value="3600"
+               oninput="updateStrategy(false)" onchange="updateStrategy(true)" />
+        <label style="font-weight:400;">
+          <input id="ecoCheck" type="checkbox" onchange="updateStrategy(true)" />
+          Eco-Consolidated Shipping ($0.00)
+        </label>
+        <div style="margin-top:12px;">Active Strategy: <strong id="stratName" style="color:#7dd3fc;">LargeParcelStrategy</strong></div>
+        <div class="fee" id="feeText">$11.54</div>
+      </div>
+    </div>
+
+    <!-- 3. OBSERVER PATTERN -->
+    <div class="card" style="margin-bottom:16px;">
+      <h2>3. Observer Pattern</h2>
+      <div class="hint">Telemetry notifies SMS &amp; Email ONCE when driver drops to &le; 10 stops; Audit logs every update (FR-25, FR-26, FR-41)</div>
+      <label>Driver Stops Remaining: <span id="stopsVal" style="color:#38bdf8;font-size:18px;">15</span></label>
+      <input id="stopsSlider" type="range" min="0" max="30" step="1" value="15"
+             oninput="updateObserver(false)" onchange="updateObserver(true)" />
+      <div id="smsAlert" class="alert-box">SMS Gateway: Waiting for driver to reach &le; 10 stops...</div>
+      <div id="emailAlert" class="alert-box">Email Gateway: Waiting for driver to reach &le; 10 stops...</div>
+    </div>
+
+    <!-- LIVE CONSOLE -->
+    <div class="console" id="consoleLog"></div>
+  </div>
+
+  <script>
+    function log(msg) {
+      const box = document.getElementById("consoleLog");
+      const time = new Date().toLocaleTimeString();
+      box.innerHTML += [${time}] ${msg}<br>;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // --- 1. STATE PATTERN ---
+    let subState = "ActiveState";
+    let retryCount = 0;
+
+    function renderState() {
+      const badge = document.getElementById("stateBadge");
+      badge.textContent = subState;
+      badge.className = "badge " + (
+        subState === "PausedState" ? "paused" :
+        subState === "RetryingPaymentState" ? "retrying" :
+        subState === "SuspendedState" ? "suspended" : ""
+      );
+      document.getElementById("retryText").textContent = retryCount;
+      const custom = document.getElementById("customText");
+      const allowed = subState === "ActiveState";
+      custom.textContent = allowed ? "YES" : "NO";
+      custom.className = allowed ? "allow-yes" : "allow-no";
+    }
+
+    function doPause() {
+      if (subState === "ActiveState") {
+        subState = "PausedState";
+        log("[State: ACTIVE -> PAUSED] Subscription paused (+1 month). Next billing advanced.");
+      } else if (subState === "PausedState") {
+        log("[State: PAUSED] Subscription is already paused.");
+      } else {
+        log([Error] Cannot pause while in ${subState}.);
+      }
+      renderState();
+    }
+
+    function doResume() {
+      if (subState === "PausedState") {
+        subState = "ActiveState";
+        log("[State: PAUSED -> ACTIVE] Subscription successfully resumed.");
+      } else if (subState === "ActiveState") {
+        log("[State: ACTIVE] Subscription is already active.");
+      } else {
+        log("[Error] Cannot resume from " + subState + ".");
+      }
+      renderState();
+    }
+
+    function doSoftFail() {
+      if (subState === "ActiveState") {
+        retryCount = 0;
+        subState = "RetryingPaymentState";
+        log("[State: ACTIVE -> RETRYING_PAYMENT] Initial charge failed. Retry 1 scheduled (+24h).");
+      } else if (subState === "RetryingPaymentState") {
+        retryCount++;
+        log([State: RETRYING_PAYMENT] Automated retry attempt ${retryCount} of 3 failed.);
+        if (retryCount >= 3) {
+          subState = "SuspendedState";
+          log("[State: RETRYING_PAYMENT -> SUSPENDED] Retry limit (3/3) exhausted.");
+        }
+      } else if (subState === "PausedState") {
+        log("[State: PAUSED] Billing skipped: Account is currently paused.");
+      } else {
+        log("[State: SUSPENDED] Billing blocked: Account suspended.");
+      }
+      renderState();
+    }
+
+    function doHardFail() {
+      if (subState === "ActiveState" || subState === "RetryingPaymentState") {
+        subState = "SuspendedState";
+        log("[State: -> SUSPENDED] Hard failure (fraud/stolen card). Suspended immediately.");
+      } else {
+        log("[State] Hard failure ignored in " + subState);
+      }
+      renderState();
+    }
+
+    function doPaySuccess() {
+      if (subState === "ActiveState" || subState === "RetryingPaymentState") {
+        retryCount = 0;
+        subState = "ActiveState";
+        log("[State: -> ACTIVE] Payment succeeded! Retry count reset to 0/3; cycle advanced.");
+      } else {
+        log("[Error] Cannot process payment in " + subState);
+      }
+      renderState();
+    }
+
+    function doResetState() {
+      subState = "ActiveState";
+      retryCount = 0;
+      renderState();
+      log("[Reset] Subscription reset to ActiveState (0/3).");
+    }
+
+    // --- 2. STRATEGY PATTERN ---
+    function updateStrategy(shouldLog) {
+      const w = parseFloat(document.getElementById("weightSlider").value);
+      const v = parseFloat(document.getElementById("volumeSlider").value);
+      const eco = document.getElementById("ecoCheck").checked;
+
+      document.getElementById("weightVal").textContent = w;
+      document.getElementById("volumeVal").textContent = v;
+
+      let name, fee;
+      if (eco) {
+        name = "EcoConsolidatedStrategy";
+        fee = 0.00;
+      } else if (w > 2000 || v > 8000) {
+        name = "LargeParcelStrategy";
+        const chargeableKg = Math.max(w / 1000.0, v / 5000.0);
+        fee = 5.99 + 4.50 + (chargeableKg * 0.50);
+      } else {
+        name = "StandardParcelStrategy";
+        fee = 5.99;
+      }
+
+      document.getElementById("stratName").textContent = name;
+      document.getElementById("feeText").textContent = "$" + fee.toFixed(2);
+      if (shouldLog) {
+        log(Strategy: ${name} | Weight=${w}g, Vol=${v}cm3 | Fee = $${fee.toFixed(2)});
+      }
+    }
+
+    // --- 3. OBSERVER PATTERN ---
+    let alertedOnce = false;
+
+    function updateObserver(shouldLog) {
+      const stops = parseInt(document.getElementById("stopsSlider").value, 10);
+      document.getElementById("stopsVal").textContent = stops;
+      if (!shouldLog) return;
+
+      if (stops > 10) {
+        alertedOnce = false;
+        document.getElementById("smsAlert").textContent = "SMS Gateway: Waiting for driver to reach <= 10 stops...";
+        document.getElementById("emailAlert").textContent = "Email Gateway: Waiting for driver to reach <= 10 stops...";
+        log([AUDIT] tracking=TRACK-EG-2026-8812 | status=IN_TRANSIT | remainingStops=${stops});
+      } else if (!alertedOnce) {
+        alertedOnce = true;
+        document.getElementById("smsAlert").textContent =
+          SMS Gateway: Driver is ${stops} stops away! (TRACK-EG-2026-8812);
+        document.getElementById("emailAlert").textContent =
+          "Email Gateway: Delivery ETA approaching. Encrypted drop instructions sent to driver only (FR-26).";
+        log(Observer: Driver is ${stops} stops away -> Sent SMS & Email ONCE.);
+        log([AUDIT] tracking=TRACK-EG-2026-8812 | status=APPROACHING | remainingStops=${stops});
+      } else {
+        log([AUDIT] tracking=TRACK-EG-2026-8812 | status=APPROACHING | remainingStops=${stops} (SMS/Email deduplicated));
+      }
+    }
+
+    renderState();
+    updateStrategy(false);
+    log("Dashboard initialized. Ready to test State, Strategy, and Observer patterns.");
+  </script>
+</body>
+</html>
